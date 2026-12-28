@@ -13,7 +13,7 @@ import { defineConfig, devices } from '@playwright/test'
 // The config starts `npm run dev` automatically and reuses a server already on port 5173.
 
 const PORT = 5173
-const baseURL = `http://127.0.0.1:${PORT}`
+const baseURL = process.env.TALLYWARD_DIST ? 'http://tallyward.test' : `http://127.0.0.1:${PORT}`
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -36,10 +36,12 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], viewport: { width: 1365, height: 860 } },
     },
   ],
-  webServer: {
-    command: `npm run dev -- --host 127.0.0.1 --port ${PORT} --strictPort`,
-    url: baseURL,
-    reuseExistingServer: true,
-    timeout: 60_000,
-  },
+  webServer: process.env.TALLYWARD_DIST
+    ? undefined
+    : {
+        command: `npm run dev -- --host 127.0.0.1 --port ${PORT} --strictPort`,
+        url: baseURL,
+        reuseExistingServer: true,
+        timeout: 60_000,
+      },
 })

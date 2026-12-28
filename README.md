@@ -55,13 +55,13 @@ Five primary destinations only. Unfinished features are not shown.
 
 | Destination | What it is for |
 | --- | --- |
-| **Overview** | The amount requiring review for the selected period, broken into three categories, then the flow **Commissioned → Delivered → Invoiced → Received**. Bar heights follow the amounts, so only the first three stages and the received total are drawn to scale. Amber chips mark unresolved differences (underbilling and overdue balances); coral chips mark overbilling exposure. Focus or hover a stage for the exact arithmetic, and click or press Enter to open the matching issues. A "Table equivalent of the flow" sits underneath, with a legend and the reconciliation check. Unused authorised hours are never drawn as a loss. |
+| **Overview** | The statement shows the amount for review and the three categories that make it up. The thickness of the ribbon tracks value across commissioned, delivered, invoiced and received care. Focus a stage to see its basis, or select Table for the reconciliation. The review queue prioritises open issues by value. Funding deadlines appear in date order. |
 | **Discrepancies** | Every issue in the period: search, filter by category, sort by value, age or reference, export to CSV. Opening a row shows the investigation drawer. |
 | **Funding** | Orders that have ended without a replacement (funding gaps) and orders expiring within 7, 8–14, 15–30 and 31–60 days. One reminder per order; recording a renewal request updates it rather than creating another. |
 | **Recoveries** | Confirmed recoveries (separate from the review total), cash dated within the period that is not new recovery, and every recorded settlement with its evidence reference. |
 | **Import** | Download sample CSVs, load a synthetic dataset into the workspace, or import your own CSV files through column mapping, preview and validation. Also lists which engine checks could and could not run. |
 
-A toolbar holds the **period selector**, **commissioner filter**, a **demo-data badge** and **Reset demo**. The investigation drawer opens on the right on desktop and full-screen on phones.
+Use the period and commissioner selectors beside the page title. Funding uses the review date across periods. The agency menu identifies the dataset and offers **Reset demo** with confirmation. **Import CSV** opens the file picker page, with sample files and check results below it. The investigation drawer opens on the right on desktop and fills the screen on phones.
 
 ### The investigation drawer
 
@@ -77,18 +77,18 @@ Nothing is ever sent. The draft text states what the records show and does not a
 
 ### Keyboard and accessibility
 
-- Skip link, visible focus outlines, logical headings, labelled controls and 40px minimum control height.
+- Skip link, visible focus outlines, logical headings and labelled controls.
 - The drawer is a labelled modal dialog: focus moves into it on open, Tab is kept inside it, Escape closes it, and focus returns to the control that opened it.
-- Flow stages and branches are keyboard-operable (`Tab`, then `Enter` or `Space`); the focused stage's detail is announced through a polite live region.
+- Focus a flow stage with Tab to read its calculation. Press Enter or Space to open the corresponding records. The three category rows open filtered discrepancies.
 - Every colour is paired with text (amber/coral chips and dots always carry a label). Amber and coral used as text on light surfaces use darker derived inks (`#7A4E10`, `#8E332C`) so contrast meets WCAG 2.2 AA; the palette tokens themselves are unchanged.
 - Transitions run 180–280 ms and are reduced to near-zero under `prefers-reduced-motion`.
-- Phone widths (tested at 390 × 844): compact menu in a slide-in sidebar with a scrim, stacked tiles, the ledger becomes stacked cards, and the drawer is full-screen. The flow diagram keeps a minimum width and scrolls sideways inside its panel rather than shrinking text into illegibility.
+- On phones, a compact menu opens under the masthead. The chart runs vertically to keep the four amounts legible. The discrepancies, funding and settlement tables stack their fields, with full-screen investigation drawers.
 
 ---
 
 ## Worked acceptance fixture
 
-The Import page has a button **"Load acceptance fixture + £6 receipt"**, and the same numbers are asserted in the calculation tests. The fixture is one authorised week for person `P-AC01` at **£24.00/hour** with a 40-hour weekly limit, complete exports, and both the billing cutoff and due date passed. Payments are treated as received and the review date is **27 December 2026**.
+The Import page has a button **"Load sample with £6 receipt"**, and the same numbers are asserted in the calculation tests. The fixture is one authorised week for person `P-AC01` at **£24.00/hour** with a 40-hour weekly limit, complete exports, and both the billing cutoff and due date passed. Payments are treated as received and the review date is **27 December 2026**.
 
 | Visit | Day (Nov 2026) | Delivered | Supported | Billed | What it shows |
 | --- | --- | --- | --- | --- | --- |
@@ -173,7 +173,7 @@ The demo runs on **fictional rules** (`DEMO-RATE-2026`, `DEMO-WEEK-2026`, `DEMO-
 - **Formulas are never evaluated.** Cells beginning with `=`, `+` or `@` in ID fields are rejected on import; exports prefix cells beginning with `=`, `+`, `-`, `@`, tab or carriage return with an apostrophe so spreadsheets treat them as text.
 - **Idempotent re-import.** Rows are matched by ID (`order_id`; `visit_id`; `invoice_id` + `line_id`; `payment_id`). Identical rows are reported unchanged, a changed row with the same ID updates in place, and new rows are added. Import history keeps the latest 30 entries with a short fingerprint of each file.
 
-Sample CSVs are not stored as static files: the Import page generates **"Download demo CSVs"**, **"Download acceptance fixture CSVs"** and **"Download extra £6 receipt"** from the same fixtures the tests use, so samples and tests cannot drift apart.
+Sample CSVs are not stored as static files: the Import page generates **"Download demo CSVs"**, **"Download small sample CSVs"** and **"Download extra £6 receipt"** from the same fixtures the tests use, so samples and tests cannot drift apart.
 
 ---
 
@@ -206,7 +206,7 @@ Type checking and the production build passed. All 85 unit tests passed on Node 
 
 ### End-to-end tests
 
-`playwright.config.ts` and `tests/e2e/tallyward.spec.ts` script six tests in Chromium covering the flows that were also checked by hand: overview totals, the flow diagram, legend and table equivalent; a branch opened from the keyboard; the acceptance fixture loaded through Import (£27.00 requiring review, £102 / £85 / £81 flow); a partial settlement with an evidence reference and the effect on Recoveries; the printable report sheet; the drawer's Tab trap, Escape close and focus return; Funding and Import pages; Reset demo; and the phone layout at 390 × 844 (menu, card ledger, full-screen drawer).
+The nine Chromium tests cover the statement, the calculation table, the imported sample with a partial payment, settlement and recovery, printing, keyboard focus, the agency reset confirmation, filter persistence and incomplete data. They check the five destinations at widths from 320 to 1,440 pixels.
 
 Run in Chromium with these commands.
 
@@ -214,6 +214,8 @@ Run in Chromium with these commands.
 npx playwright install chromium
 npm run test:e2e
 ```
+
+To test the production assets offline, run `npm run build` then set `TALLYWARD_DIST=1` for `npm run test:e2e`. The test runner reads the files directly from `dist`. Set `CHROMIUM_PATH` to use an existing Chromium binary.
 
 ## Verification: what was actually run
 
@@ -226,7 +228,9 @@ Payments dated after the review day are ignored. For a fully paid mixed invoice,
 ```
 src/
   main.tsx                 React entry
-  App.js                  All views: shell, Overview, Ledger, Funding, Recoveries, Drawer + report, Import
+  App.js                   State, discrepancies, funding, recoveries, investigation, report and import
+  Workspace.jsx            Header, overview, cash flow and review queue
+  workspace.css            Workspace layout, typography and responsive rules
   styles.css               Design tokens, layout, components, responsive and print CSS
   domain/
     money.ts               Integer-pence maths, GBP formatting, parse helpers
@@ -261,10 +265,10 @@ src/
 - **Sensitive headings are rejected by name pattern**, not by content inspection. Columns with innocent names that contain sensitive values will pass the check — export only the columns listed on the Import page.
 - **Single-browser storage.** State lives in one browser profile's `localStorage` (roughly 5 MB, which comfortably holds the demo and acceptance data but not years of large exports). There is no multi-user access, no audit trail beyond the local decision history, and no backup. Clearing site data loses decisions; imported CSVs can simply be re-imported.
 - **Income tax, VAT, payroll, carers' pay and employment status are out of scope.** Tallyward reconciles funding to cash; it is not an accounting ledger.
-- **Acceptance fixture is reached through Import.** There is no toolbar switch for the fixture; use "Load acceptance fixture + £6 receipt" (or the three download buttons) on the Import page. The stored state has a `base: 'acceptance'` value that the UI does not set directly.
+- **Acceptance fixture is reached through Import.** There is no toolbar switch for the fixture; use "Load sample with £6 receipt" (or the three download buttons) on the Import page. The stored state has a `base: 'acceptance'` value that the UI does not set directly.
 - **Weekly-limit excess, order conflicts, missing and expired orders are flagged, not valued.** They appear in totals as zero-valued or "unknown value" issues until someone resolves them with the commissioner.
 - **Deleted rows are not detected.** Re-importing a corrected file adds and updates rows by ID but never removes rows that disappeared from the export. "Reset demo" starts over.
-- **Phone navigation.** On narrow screens the sidebar is off-canvas; data tables other than the ledger scroll sideways inside their panel, and the flow diagram has a minimum width with its own horizontal scroll.
+- **Phone navigation.** Use the menu at the top left for all five views. Wide source records and CSV previews can scroll inside their panels.
 - **Browser support.** Built and checked in current Chromium only. Other current evergreen browsers are expected to work (the app targets ES2022 and uses standard CSS grid, flexbox and custom properties) but were not tested here.
 - **Print output** depends on the browser's print dialog settings; use A4, default margins and "Background graphics" if you want the rules and tints. The printed page was not inspected in this workspace.
 

@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Tallyward mark: three converging lines">
-  <rect width="64" height="64" rx="14" fill="#102D30"/>
-  <g fill="none" stroke="#BCE5D5" stroke-width="5" stroke-linecap="round">
-    <path d="M14 18 L32 44 L50 18"/>
-    <path d="M14 32 L32 44 L50 32"/>
-    <path d="M20 46 L32 44 L44 46"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36"><rect width="36" height="36" rx="5" fill="#173d3f"/><path fill="#bce5d5" d="M4 5h4v15l-4 2zm8 0h4v11l-4 2zm8 0h4v7l-4 2zm8 0h4v3l-4 2zM4 30l4-2v3H4zm8-4 4-2v7h-4zm8-4 4-2v11h-4zm8-4 4-2v15h-4zM1 26 35 9v3.6l-34 17z"/></svg>

@@ -17,7 +17,7 @@ import {
   todayLondon as md,
   nowLondonStamp as pa,
 } from "./domain/dates";
-import { formatGBP as F, formatMinutes as qt } from "./domain/money";
+import { formatGBP as F } from "./domain/money";
 import { periodOptionsFor as Jh, runEngine as Ih } from "./domain/engine";
 import {
   TABLE_COLUMNS as Un,
@@ -59,54 +59,7 @@ import {
   defaultRequestText as ou,
   downloadText as so,
 } from "./lib/store";
-var Tg = [
-    { id: "overview", label: "Overview", hint: "Where the money stands" },
-    {
-      id: "discrepancies",
-      label: "Discrepancies",
-      hint: "Every issue in the period",
-    },
-    { id: "funding", label: "Funding", hint: "Orders, gaps and renewals" },
-    {
-      id: "recoveries",
-      label: "Recoveries",
-      hint: "Confirmed cash and evidence",
-    },
-    { id: "import", label: "Import", hint: "Bring in CSV exports" },
-  ],
-  M1 = {
-    demo: "Willowbridge demo",
-    acceptance: "acceptance fixture",
-    imported: "imported CSVs",
-  };
-function BrandMark({ size: e = 28 }) {
-  return r.jsxs("svg", {
-    width: e,
-    height: e,
-    viewBox: "0 0 64 64",
-    "aria-hidden": "true",
-    focusable: "false",
-    children: [
-      r.jsx("rect", {
-        width: "64",
-        height: "64",
-        rx: "14",
-        fill: "#173D3F",
-      }),
-      r.jsxs("g", {
-        fill: "none",
-        stroke: "#BCE5D5",
-        strokeWidth: "5",
-        strokeLinecap: "round",
-        children: [
-          r.jsx("path", { d: "M14 18 L32 44 L50 18" }),
-          r.jsx("path", { d: "M14 32 L32 44 L50 32" }),
-          r.jsx("path", { d: "M20 46 L32 44 L44 46" }),
-        ],
-      }),
-    ],
-  });
-}
+import { WorkspaceHeader, Overview, BrandMark, active } from "./Workspace.jsx";
 function statusOf(e, t) {
   return e[t]?.status ?? "review";
 }
@@ -116,7 +69,6 @@ function displayAmount(e) {
 function Tallyward() {
   let [e, t] = V.useState(() => pg()),
     [n, a] = V.useState("overview"),
-    [l, i] = V.useState(!1),
     [o, u] = V.useState(null),
     [s, c] = V.useState(!1),
     [h, _] = V.useState(""),
@@ -164,24 +116,18 @@ function Tallyward() {
       requestAnimationFrame(() => H?.focus?.());
     },
     q = (H) => {
-      (a(H), i(!1));
+      a(H);
+      window.scrollTo({ top: 0, behavior: "instant" });
+      requestAnimationFrame(() =>
+        document.getElementById("main")?.focus({ preventScroll: true }),
+      );
     },
     G = (H) => {
       (_(H), q("discrepancies"));
     },
     te = () => {
-      (t({ ...Il(), issueStates: {} }), u(null), c(!1), a("overview"));
+      (t({ ...Il(), issueStates: {} }), u(null), c(!1), q("overview"));
     },
-    Xe = V.useMemo(
-      () =>
-        y.issues.filter(
-          (H) =>
-            !["recovered", "closed_no_recovery", "dismissed"].includes(
-              statusOf(e.issueStates, H.id),
-            ),
-        ).length,
-      [y.issues, e.issueStates],
-    ),
     Ft = (H, Fe, rt) => {
       t((A) => ({
         ...A,
@@ -199,11 +145,7 @@ function Tallyward() {
     },
     ka = (H, Fe, rt) => {
       t((A) => ({ ...A, issueStates: _g(A.issueStates, H, Fe, rt, b, pa()) }));
-    },
-    ga =
-      e.commissionerId === "all"
-        ? T.label
-        : `${T.label} \xB7 ${Me.find((H) => H.id === e.commissionerId)?.shortName ?? e.commissionerId}`;
+    };
   return r.jsxs("div", {
     className: "app",
     children: [
@@ -212,186 +154,27 @@ function Tallyward() {
         href: "#main",
         children: "Skip to main content",
       }),
-      r.jsxs("aside", {
-        className: `sidebar${l ? " is-open" : ""}`,
-        "aria-label": "Primary",
-        children: [
-          r.jsxs("div", {
-            className: "brand",
-            children: [
-              r.jsx(BrandMark, { size: 32 }),
-              r.jsxs("div", {
-                children: [
-                  r.jsx("p", {
-                    className: "brand-name",
-                    children: "Tallyward",
-                  }),
-                  r.jsx("p", {
-                    className: "brand-tag",
-                    children: "Every hour accounted for",
-                  }),
-                ],
-              }),
-            ],
-          }),
-          r.jsx("nav", {
-            className: "nav",
-            "aria-label": "Destinations",
-            children: Tg.map((H) =>
-              r.jsxs(
-                "button",
-                {
-                  type: "button",
-                  className: `nav-item${n === H.id ? " is-active" : ""}`,
-                  "aria-current": n === H.id ? "page" : void 0,
-                  onClick: () => q(H.id),
-                  children: [
-                    r.jsx("span", {
-                      className: "nav-label",
-                      children: H.label,
-                    }),
-                    r.jsx("span", {
-                      className: "nav-hint",
-                      children: H.hint,
-                    }),
-                    H.id === "discrepancies" &&
-                      r.jsxs("span", {
-                        className: "nav-count",
-                        children: [Xe, " open"],
-                      }),
-                    H.id === "funding" &&
-                      y.expiryIssues.length > 0 &&
-                      r.jsxs("span", {
-                        className: "nav-count",
-                        children: [y.expiryIssues.length, " to watch"],
-                      }),
-                  ],
-                },
-                H.id,
-              ),
-            ),
-          }),
-          r.jsxs("div", {
-            className: "sidebar-foot",
-            children: [
-              r.jsx("p", { className: "org", children: Pr.name }),
-              r.jsx("p", {
-                className: "fine-light",
-                children: "Fictional agency \xB7 synthetic data only",
-              }),
-              r.jsx("p", {
-                className: "fine-light",
-                children: "Nothing leaves this browser.",
-              }),
-            ],
-          }),
-        ],
+      r.jsx(WorkspaceHeader, {
+        page: n,
+        records: f,
+        reset: te,
+        period: T,
+        periods: x,
+        commissioner: e.commissionerId,
+        asOf: R,
+        openCount: y.issues.filter((item) => active(e.issueStates, item.id))
+          .length,
+        onPeriod: (periodId) => t((prev) => ({ ...prev, periodId })),
+        onCommissioner: (commissionerId) =>
+          t((prev) => ({ ...prev, commissionerId })),
+        go: (dest) => {
+          _("");
+          q(dest);
+        },
       }),
-      l &&
-        r.jsx("button", {
-          type: "button",
-          className: "scrim",
-          "aria-label": "Close menu",
-          onClick: () => i(!1),
-        }),
       r.jsxs("div", {
-        className: "workspace",
+        className: "workspace rail",
         children: [
-          r.jsxs("header", {
-            className: "toolbar",
-            children: [
-              r.jsxs("button", {
-                type: "button",
-                className: "menu-btn",
-                "aria-label": "Open menu",
-                "aria-expanded": l,
-                onClick: () => i((H) => !H),
-                children: [
-                  r.jsx("span", {}),
-                  r.jsx("span", {}),
-                  r.jsx("span", {}),
-                ],
-              }),
-              r.jsxs("div", {
-                className: "toolbar-title",
-                children: [
-                  r.jsx("p", {
-                    className: "eyebrow",
-                    children: Tg.find((H) => H.id === n)?.label,
-                  }),
-                  r.jsx("p", { className: "period-label", children: ga }),
-                ],
-              }),
-              r.jsxs("div", {
-                className: "toolbar-controls",
-                children: [
-                  r.jsxs("label", {
-                    className: "field",
-                    children: [
-                      r.jsx("span", { children: "Period" }),
-                      r.jsx("select", {
-                        value: T.id,
-                        onChange: (H) =>
-                          t((Fe) => ({ ...Fe, periodId: H.target.value })),
-                        children: x.map((H) =>
-                          r.jsx(
-                            "option",
-                            { value: H.id, children: H.label },
-                            H.id,
-                          ),
-                        ),
-                      }),
-                    ],
-                  }),
-                  r.jsxs("label", {
-                    className: "field",
-                    children: [
-                      r.jsx("span", { children: "Commissioner" }),
-                      r.jsxs("select", {
-                        value: e.commissionerId,
-                        onChange: (H) =>
-                          t((Fe) => ({
-                            ...Fe,
-                            commissionerId: H.target.value,
-                          })),
-                        children: [
-                          r.jsx("option", {
-                            value: "all",
-                            children: "All commissioners",
-                          }),
-                          Me.map((H) =>
-                            r.jsxs(
-                              "option",
-                              {
-                                value: H.id,
-                                children: [H.shortName, " (", H.id, ")"],
-                              },
-                              H.id,
-                            ),
-                          ),
-                        ],
-                      }),
-                    ],
-                  }),
-                  r.jsxs("span", {
-                    className: `demo-badge demo-${f}`,
-                    title: "All records are fictional",
-                    children: [
-                      r.jsx("i", { "aria-hidden": "true" }),
-                      " Demo data \xB7 ",
-                      M1[f],
-                    ],
-                  }),
-                  r.jsx("button", {
-                    type: "button",
-                    className: "btn btn-quiet",
-                    onClick: te,
-                    children: "Reset demo",
-                  }),
-                ],
-              }),
-            ],
-          }),
           m &&
             r.jsx("p", {
               className: "banner banner-warn toolbar-banner",
@@ -407,7 +190,6 @@ function Tallyward() {
                 r.jsx(Overview, {
                   result: y,
                   states: e.issueStates,
-                  periodLabel: ga,
                   files: g.meta.files,
                   asOf: R,
                   onOpen: D,
@@ -461,686 +243,13 @@ function Tallyward() {
     ],
   });
 }
-function Overview(e) {
-  const missing = Object.keys(e.files).filter((key) => !e.files[key]);
-  const canBill = e.files.visits && e.files.orders && e.files.invoices;
-  const canPay = canBill && e.files.payments;
-  const available = {
-    commissioned: e.files.visits && e.files.orders,
-    delivered: e.files.visits && e.files.orders,
-    invoiced: canBill,
-    received: canPay,
-  };
-  const stageAmount = (stage) =>
-    available[stage.id] ? F(stage.amount) : "Not checked";
-  const openIssueCount = (branch) =>
-    branch.issueIds.filter(
-      (id) =>
-        !["recovered", "closed_no_recovery", "dismissed"].includes(
-          statusOf(n, id),
-        ),
-    ).length;
-
-  let {
-      result: t,
-      states: n,
-      periodLabel: a,
-      asOf: l,
-      onOpen: i,
-      onBranch: o,
-      go: u,
-    } = e,
-    s = t.totals,
-    [c, h] = V.useState("delivered"),
-    _ = [
-      {
-        id: "commissioned",
-        label: "Commissioned",
-        amount: s.commissionedPence,
-        sub: `${qt(s.commissionedMinutes)} authorised`,
-        note: `Authorised weekly capacity for the weeks in scope: ${qt(s.commissionedMinutes)} at agreed rates = ${F(s.commissionedPence)}. Capacity is not cash, and unused authorised hours are never drawn as a loss.`,
-      },
-      {
-        id: "delivered",
-        label: "Delivered",
-        amount: s.supportedPence,
-        sub: `${qt(s.supportedMinutes)} delivered`,
-        note: `${qt(s.supportedMinutes)} of authorised care delivered at agreed rates = ${F(s.supportedPence)} supported.`,
-      },
-      {
-        id: "invoiced",
-        label: "Invoiced",
-        amount: s.billedPence,
-        sub: "authorised visits",
-        note: `Billed for authorised visits: ${F(s.supportedPence)} supported \u2212 ${F(s.underbillingPence)} underbilling + ${F(s.overbillingPence)} overbilling = ${F(s.billedPence)}.`,
-      },
-      {
-        id: "received",
-        label: "Received",
-        amount: s.receivedPence,
-        sub: "cash against invoices",
-        note: `Receipts applied to authorised lines = ${F(s.receivedPence)}. Excluded or unallocated receipts: ${F(s.excludedReceiptsPence)}.`,
-      },
-    ].map((stage) =>
-      available[stage.id]
-        ? stage
-        : {
-            ...stage,
-            sub: "Missing data",
-            note: "Import the missing files to check this stage.",
-          },
-    ),
-    m = Math.max(1, ..._.map((w) => w.amount)),
-    v = [
-      { id: "underbilling", category: "underbilling", chip: "underbilling" },
-      { id: "overbilling", category: "overbilling", chip: "overbilling" },
-      { id: "outstanding", category: "unpaid", chip: "overdue" },
-    ].map((w) => ({ ...w, branch: t.branches.find((D) => D.id === w.id) })),
-    S = _.find((w) => w.id === c),
-    b = v.find((w) => w.id === c)?.branch,
-    N = t.issues
-      .filter(
-        (w) =>
-          !["recovered", "closed_no_recovery", "dismissed"].includes(
-            statusOf(n, w.id),
-          ),
-      )
-      .slice()
-      .sort((w, D) => (D.amountPence ?? -1) - (w.amountPence ?? -1))
-      .slice(0, 3),
-    d = Object.values(n)
-      .flatMap((w) => w.history)
-      .sort((w, D) => (w.at < D.at ? 1 : -1))
-      .slice(0, 4),
-    f = t.expiryIssues
-      .slice()
-      .sort((w, D) => (w.meta.bucketDays ?? -1) - (D.meta.bucketDays ?? -1)),
-    g = 980,
-    x = [24, 268, 512, 756],
-    T = 200,
-    R = 226,
-    y = 132,
-    O = [x[1] + 28, x[2] + 28, x[3] + 28];
-  return r.jsxs("div", {
-    className: "page",
-    children: [
-      missing.length > 0 &&
-        r.jsx("p", {
-          className: "banner",
-          role: "status",
-          children:
-            "Partial review. Import the missing files to complete the checks: " +
-            missing.join(", ") +
-            ".",
-        }),
-      s.pendingAllocation.length > 0 &&
-        r.jsx("p", {
-          role: "status",
-          children: `Check invoice allocation for ${s.pendingAllocation.join(", ")}. Partial payments and balances on these mixed invoices are excluded from this view.`,
-        }),
-      r.jsxs("section", {
-        className: "hero",
-        "aria-labelledby": "hero-title",
-        children: [
-          r.jsxs("div", {
-            children: [
-              r.jsxs("p", {
-                className: "eyebrow",
-                children: ["Amount requiring review \xB7 ", a],
-              }),
-              r.jsx("h1", {
-                id: "hero-title",
-                className: "hero-amount",
-                children: canBill ? F(s.reviewTotalPence) : "Incomplete",
-              }),
-              r.jsxs("p", {
-                className: "hero-sub",
-                children: [
-                  "Underbilling, overbilling exposure and overdue balances for the selected period. Reviewed as of ",
-                  X(l),
-                  ".",
-                ],
-              }),
-            ],
-          }),
-          r.jsxs("div", {
-            className: "hero-boundary",
-            children: [
-              r.jsx("p", {
-                className: "fine",
-                children:
-                  "These figures reflect the imported records. Review decisions and settlements are tracked separately in Recoveries.",
-              }),
-              r.jsx("button", {
-                type: "button",
-                className: "btn btn-quiet",
-                onClick: () => u("recoveries"),
-                children: "View recoveries",
-              }),
-            ],
-          }),
-        ],
-      }),
-      r.jsxs("section", {
-        className: "tiles",
-        "aria-label": "Review total by category",
-        children: [
-          v.map((w) =>
-            r.jsxs(
-              "button",
-              {
-                type: "button",
-                className: "tile",
-                "data-tone": w.branch.tone,
-                onClick: () => o(w.category),
-                children: [
-                  r.jsxs("span", {
-                    className: "tile-label",
-                    children: [
-                      r.jsx("i", {
-                        className: `dot dot-${w.branch.tone}`,
-                        "aria-hidden": "true",
-                      }),
-                      w.branch.label,
-                    ],
-                  }),
-                  r.jsx("span", {
-                    className: "tile-value",
-                    children: (w.id === "outstanding" ? canPay : canBill)
-                      ? F(w.branch.amountPence)
-                      : "Not checked",
-                  }),
-                  r.jsxs("span", {
-                    className: "tile-note",
-                    children: [
-                      openIssueCount(w.branch),
-                      " open ",
-                      openIssueCount(w.branch) === 1 ? "issue" : "issues",
-                      " \xB7 ",
-                      w.branch.tone === "coral"
-                        ? "coral \u2014 overbilling exposure"
-                        : "amber \u2014 unresolved difference",
-                    ],
-                  }),
-                ],
-              },
-              w.id,
-            ),
-          ),
-          r.jsxs("div", {
-            className: "tile tile-plain",
-            children: [
-              r.jsx("span", {
-                className: "tile-label",
-                children: "Unknown value",
-              }),
-              r.jsx("span", {
-                className: "tile-value",
-                children: s.unknownValueCount,
-              }),
-              r.jsx("span", {
-                className: "tile-note",
-                children:
-                  "Issues with no reliable monetary value \u2014 never guessed",
-              }),
-            ],
-          }),
-        ],
-      }),
-      r.jsxs("section", {
-        className: "panel",
-        "aria-labelledby": "flow-title",
-        children: [
-          r.jsxs("div", {
-            className: "panel-head",
-            children: [
-              r.jsxs("div", {
-                children: [
-                  r.jsx("h2", {
-                    id: "flow-title",
-                    children: "From commissioned care to cash",
-                  }),
-                  r.jsx("p", {
-                    className: "section-sub",
-                    children:
-                      "Bar height grows with the amount. Amber marks unresolved differences; coral marks overbilling exposure.",
-                  }),
-                ],
-              }),
-              r.jsxs("ul", {
-                className: "legend",
-                "aria-label": "Legend",
-                children: [
-                  r.jsxs("li", {
-                    children: [
-                      r.jsx("i", {
-                        className: "swatch swatch-petrol",
-                        "aria-hidden": "true",
-                      }),
-                      " Stage amount",
-                    ],
-                  }),
-                  r.jsxs("li", {
-                    children: [
-                      r.jsx("i", {
-                        className: "swatch swatch-amber",
-                        "aria-hidden": "true",
-                      }),
-                      " Amber \u2014 unresolved difference",
-                    ],
-                  }),
-                  r.jsxs("li", {
-                    children: [
-                      r.jsx("i", {
-                        className: "swatch swatch-coral",
-                        "aria-hidden": "true",
-                      }),
-                      " Coral \u2014 overbilling exposure",
-                    ],
-                  }),
-                ],
-              }),
-            ],
-          }),
-          r.jsx("div", {
-            className: "flow-wrap",
-            children: r.jsxs("svg", {
-              className: "flow",
-              viewBox: `0 0 ${g} 296`,
-              role: "group",
-              "aria-label": "Money flow from commissioned to received",
-              children: [
-                _.slice(0, 3).map((w, D) => {
-                  let M = 14 + (w.amount / m) * y,
-                    q = _[D + 1];
-                  if (!q) return null;
-                  let G = 14 + (q.amount / m) * y,
-                    te = R - M / 2,
-                    Xe = R - G / 2;
-                  return r.jsx(
-                    "path",
-                    {
-                      className: "flow-link",
-                      d: `M${x[D] + T} ${te} C${x[D] + T + 26} ${te}, ${x[D + 1] - 26} ${Xe}, ${x[D + 1]} ${Xe}`,
-                    },
-                    w.id,
-                  );
-                }),
-                v.map((w, D) =>
-                  r.jsxs(
-                    "g",
-                    {
-                      className: "flow-branch",
-                      "data-tone": w.branch.tone,
-                      role: "button",
-                      tabIndex: 0,
-                      "aria-label": `${w.branch.label}: ${F(w.branch.amountPence)}. ${w.branch.note} Open in Discrepancies.`,
-                      onClick: () => o(w.category),
-                      onKeyDown: (M) => {
-                        (M.key === "Enter" || M.key === " ") &&
-                          (M.preventDefault(), o(w.category));
-                      },
-                      onFocus: () => h(w.id),
-                      onMouseEnter: () => h(w.id),
-                      children: [
-                        r.jsx("rect", {
-                          x: O[D],
-                          y: 16,
-                          width: T - 20,
-                          height: 32,
-                          rx: 8,
-                        }),
-                        r.jsxs("text", {
-                          x: O[D] + T / 2 - 10,
-                          y: 37,
-                          textAnchor: "middle",
-                          className: "flow-branch-text",
-                          children: [
-                            w.branch.amountPence === 0
-                              ? "\xB1"
-                              : w.branch.tone === "coral"
-                                ? "+"
-                                : "\u2212",
-                            F(w.branch.amountPence),
-                            " ",
-                            w.chip,
-                          ],
-                        }),
-                      ],
-                    },
-                    w.id,
-                  ),
-                ),
-                _.map((w, D) => {
-                  let M = 14 + (w.amount / m) * y,
-                    q = w.id === "received",
-                    G =
-                      w.id === "delivered"
-                        ? "underbilling"
-                        : w.id === "invoiced"
-                          ? "overbilling"
-                          : "unpaid";
-                  return r.jsxs(
-                    "g",
-                    {
-                      className: "flow-stage",
-                      role: "button",
-                      tabIndex: 0,
-                      "aria-label": `${w.label}: ${stageAmount(w)}. ${w.note} Press Enter for the ledger.`,
-                      onClick: () => o(G),
-                      onKeyDown: (te) => {
-                        (te.key === "Enter" || te.key === " ") &&
-                          (te.preventDefault(), o(G));
-                      },
-                      onFocus: () => h(w.id),
-                      onMouseEnter: () => h(w.id),
-                      children: [
-                        r.jsx("rect", {
-                          className: `flow-bar${q ? " is-total" : ""}`,
-                          x: x[D],
-                          y: R - M,
-                          width: T,
-                          height: M,
-                          rx: 10,
-                        }),
-                        r.jsx("text", {
-                          x: x[D],
-                          y: R - M - 10,
-                          className: "flow-value",
-                          children: stageAmount(w),
-                        }),
-                        r.jsx("text", {
-                          x: x[D],
-                          y: R + 24,
-                          className: "flow-label",
-                          children: w.label,
-                        }),
-                        r.jsx("text", {
-                          x: x[D],
-                          y: R + 42,
-                          className: "flow-sub",
-                          children: w.sub,
-                        }),
-                      ],
-                    },
-                    w.id,
-                  );
-                }),
-              ],
-            }),
-          }),
-          r.jsxs("p", {
-            className: "flow-detail",
-            "aria-live": "polite",
-            children: [
-              S
-                ? S.note
-                : b
-                  ? `${b.label}: ${F(b.amountPence)} \u2014 ${b.note}`
-                  : "Focus or hover a stage for exact totals.",
-              " ",
-              r.jsx("span", {
-                className: "fine",
-                children: "Click or press Enter to open the ledger.",
-              }),
-            ],
-          }),
-          !t.reconciliation.balanced &&
-            r.jsx("p", {
-              className: "banner banner-warn",
-              role: "note",
-              children:
-                "Stages are shown separately because supported \u2212 underbilling + overbilling does not equal the invoiced total for this selection. Check the file status under Import before relying on these totals.",
-            }),
-          r.jsxs("details", {
-            className: "flow-table-wrap",
-            open: !0,
-            children: [
-              r.jsx("summary", {
-                children: "Table equivalent of the flow",
-              }),
-              r.jsx("div", {
-                className: "table-scroll",
-                children: r.jsxs("table", {
-                  className: "data-table",
-                  children: [
-                    r.jsx("thead", {
-                      children: r.jsxs("tr", {
-                        children: [
-                          r.jsx("th", { scope: "col", children: "Stage" }),
-                          r.jsx("th", {
-                            scope: "col",
-                            className: "num",
-                            children: "Amount",
-                          }),
-                          r.jsx("th", { scope: "col", children: "Basis" }),
-                        ],
-                      }),
-                    }),
-                    r.jsx("tbody", {
-                      children: _.map((w) =>
-                        r.jsxs(
-                          "tr",
-                          {
-                            children: [
-                              r.jsx("th", {
-                                scope: "row",
-                                children: w.label,
-                              }),
-                              r.jsx("td", {
-                                className: "num",
-                                children: stageAmount(w),
-                              }),
-                              r.jsx("td", { children: w.note }),
-                            ],
-                          },
-                          w.id,
-                        ),
-                      ),
-                    }),
-                    r.jsx("tfoot", {
-                      children: r.jsxs("tr", {
-                        children: [
-                          r.jsx("th", {
-                            scope: "row",
-                            children: "Reconciliation",
-                          }),
-                          r.jsx("td", {
-                            className: "num",
-                            children: F(t.reconciliation.billedPence),
-                          }),
-                          r.jsxs("td", {
-                            children: [
-                              "Supported ",
-                              F(t.reconciliation.supportedPence),
-                              " \u2212 underbilling ",
-                              F(t.reconciliation.underbillingPence),
-                              " + overbilling",
-                              " ",
-                              F(t.reconciliation.overbillingPence),
-                              " = invoiced ",
-                              F(t.reconciliation.billedPence),
-                              " ",
-                              t.reconciliation.balanced
-                                ? "(balanced)"
-                                : "(not balanced)",
-                              ". Overdue balances of ",
-                              F(s.outstandingPence),
-                              " are counted once, at invoice level, and are not added again to underbilling.",
-                            ],
-                          }),
-                        ],
-                      }),
-                    }),
-                  ],
-                }),
-              }),
-            ],
-          }),
-        ],
-      }),
-      r.jsxs("div", {
-        className: "grid-3",
-        children: [
-          r.jsxs("section", {
-            className: "panel",
-            "aria-labelledby": "next-title",
-            children: [
-              r.jsx("h2", {
-                id: "next-title",
-                children: "Next three actions",
-              }),
-              N.length === 0
-                ? r.jsx("p", {
-                    className: "empty",
-                    children:
-                      "Nothing open for this selection. Dismissed, recovered and closed issues are hidden here.",
-                  })
-                : r.jsx("ol", {
-                    className: "actions",
-                    children: N.map((w) =>
-                      r.jsx(
-                        "li",
-                        {
-                          children: r.jsxs("button", {
-                            type: "button",
-                            className: "action-btn",
-                            onClick: () => i(w.id),
-                            children: [
-                              r.jsx("span", {
-                                className: "action-title",
-                                children: w.title,
-                              }),
-                              r.jsxs("span", {
-                                className: "action-meta",
-                                children: [
-                                  r.jsx("b", { children: displayAmount(w) }),
-                                  " \xB7 ",
-                                  w.categoryLabel,
-                                  " \xB7 ",
-                                  w.reference,
-                                ],
-                              }),
-                            ],
-                          }),
-                        },
-                        w.id,
-                      ),
-                    ),
-                  }),
-            ],
-          }),
-          r.jsxs("section", {
-            className: "panel",
-            "aria-labelledby": "exp-title",
-            children: [
-              r.jsx("h2", {
-                id: "exp-title",
-                children: "Expired and upcoming orders",
-              }),
-              f.length === 0
-                ? r.jsx("p", {
-                    className: "empty",
-                    children:
-                      "No orders end within the next 60 days for this selection.",
-                  })
-                : r.jsx("ul", {
-                    className: "mini-list",
-                    children: f.slice(0, 5).map((w) =>
-                      r.jsxs(
-                        "li",
-                        {
-                          children: [
-                            r.jsxs("button", {
-                              type: "button",
-                              className: "link-btn",
-                              onClick: () => i(w.id),
-                              children: [
-                                w.reference,
-                                r.jsxs("span", {
-                                  className: "muted",
-                                  children: [
-                                    " ",
-                                    "\xB7 ",
-                                    w.personRef,
-                                    " \xB7 ",
-                                    w.commissionerId,
-                                  ],
-                                }),
-                              ],
-                            }),
-                            r.jsx("span", {
-                              className: "chip",
-                              "data-tone":
-                                w.meta.bucketDays === null ? "coral" : "amber",
-                              children:
-                                w.meta.bucketDays === null
-                                  ? "Ended \u2014 no renewal on file"
-                                  : `Ends ${X(w.eventDate)}`,
-                            }),
-                          ],
-                        },
-                        w.id,
-                      ),
-                    ),
-                  }),
-              r.jsx("button", {
-                type: "button",
-                className: "btn btn-quiet",
-                onClick: () => u("funding"),
-                children: "Open funding timeline",
-              }),
-            ],
-          }),
-          r.jsxs("section", {
-            className: "panel",
-            "aria-labelledby": "dec-title",
-            children: [
-              r.jsx("h2", {
-                id: "dec-title",
-                children: "Recent decisions",
-              }),
-              d.length === 0
-                ? r.jsx("p", {
-                    className: "empty",
-                    children:
-                      "No decisions recorded yet. Open an issue to confirm it, dismiss it with a reason, or record evidence.",
-                  })
-                : r.jsx("ul", {
-                    className: "mini-list",
-                    children: d.map((w, D) =>
-                      r.jsxs(
-                        "li",
-                        {
-                          children: [
-                            r.jsx("span", {
-                              className: "decision",
-                              children: w.action,
-                            }),
-                            r.jsxs("span", {
-                              className: "fine",
-                              children: [w.at, " \xB7 ", w.actor],
-                            }),
-                          ],
-                        },
-                        D,
-                      ),
-                    ),
-                  }),
-            ],
-          }),
-        ],
-      }),
-    ],
-  });
-}
 function Discrepancies(e) {
   let { result: t, states: n, presetCategory: a, onOpen: l } = e,
     [i, o] = V.useState(""),
     [u, s] = V.useState(""),
     [c, h] = V.useState("value");
   V.useEffect(() => {
-    a && s(a);
+    s(a || "");
   }, [a]);
   let _ = V.useMemo(() => {
       let S = new Map();
@@ -1225,10 +334,6 @@ function Discrepancies(e) {
         children: [
           r.jsxs("div", {
             children: [
-              r.jsx("h1", {
-                className: "page-title",
-                children: "Discrepancies",
-              }),
               r.jsxs("p", {
                 className: "section-sub",
                 children: [
@@ -1237,7 +342,7 @@ function Discrepancies(e) {
                   m.length,
                   " of ",
                   t.issues.length,
-                  " issues shown. Open a row for the source records, the exact calculation and the rule version used.",
+                  " issues shown. Select a record to review the evidence.",
                 ],
               }),
             ],
@@ -1287,9 +392,18 @@ function Discrepancies(e) {
                     value: "overbilling",
                     children: "Overbilling exposure",
                   }),
+                  r.jsx("option", {
+                    value: "unpaid",
+                    children: "Overdue balances",
+                  }),
                   _.filter(
                     ([S]) =>
-                      !["unbilled", "rate_variance", "overbilling"].includes(S),
+                      ![
+                        "unbilled",
+                        "rate_variance",
+                        "overbilling",
+                        "unpaid",
+                      ].includes(S),
                   ).map(([S, b]) =>
                     r.jsx("option", { value: S, children: b }, S),
                   ),
@@ -1352,7 +466,6 @@ function Discrepancies(e) {
                         className: "num",
                         children: "Age",
                       }),
-                      r.jsx("th", { scope: "col", children: "Owner" }),
                       r.jsx("th", { scope: "col", children: "Status" }),
                     ],
                   }),
@@ -1378,7 +491,7 @@ function Discrepancies(e) {
                               }),
                               r.jsx("span", {
                                 className: "row-title",
-                                children: S.title,
+                                children: S.personRef,
                               }),
                             ],
                           }),
@@ -1409,10 +522,6 @@ function Discrepancies(e) {
                             ],
                           }),
                           r.jsx("td", {
-                            "data-label": "Owner",
-                            children: S.owner,
-                          }),
-                          r.jsx("td", {
                             "data-label": "Status",
                             children: Jt[statusOf(n, S.id)],
                           }),
@@ -1428,7 +537,7 @@ function Discrepancies(e) {
       r.jsx("p", {
         className: "fine",
         children:
-          "CSV exports escape spreadsheet formula characters so untrusted cells are never evaluated. The funding expiry list lives under Funding.",
+          "Open a reference to review its calculation, owner and evidence. See Funding for expiring orders.",
       }),
     ],
   });
@@ -1476,13 +585,12 @@ function Funding(e) {
         className: "page-head",
         children: r.jsxs("div", {
           children: [
-            r.jsx("h1", { className: "page-title", children: "Funding" }),
             r.jsxs("p", {
               className: "section-sub",
               children: [
                 "Authorised orders reviewed as of ",
                 X(t.asOf),
-                ". One issue per order; recording a renewal request updates that order and never creates a duplicate reminder.",
+                ". Each order appears once, including renewals in progress.",
               ],
             }),
           ],
@@ -1491,19 +599,22 @@ function Funding(e) {
       l.length === 0 &&
         r.jsx("p", {
           className: "empty panel",
-          children:
-            "No orders end within the next 60 days and none have ended without a replacement.",
+          children: t.checks.some(
+            (check) => check.id === "expiry" && check.status === "ran",
+          )
+            ? "No orders end within the next 60 days and none have ended without a replacement."
+            : "Import orders to check funding deadlines.",
         }),
-      i.map((o) =>
+      i.map((o, index) =>
         o.items.length === 0
           ? null
           : r.jsxs(
               "section",
               {
                 className: "panel",
-                "aria-labelledby": `fg-${o.title}`,
+                "aria-labelledby": `fg-${index}`,
                 children: [
-                  r.jsx("h2", { id: `fg-${o.title}`, children: o.title }),
+                  r.jsx("h2", { id: `fg-${index}`, children: o.title }),
                   r.jsx("p", {
                     className: "section-sub",
                     children: o.note,
@@ -1511,7 +622,7 @@ function Funding(e) {
                   r.jsx("div", {
                     className: "table-scroll",
                     children: r.jsxs("table", {
-                      className: "data-table",
+                      className: "data-table funding-list",
                       children: [
                         r.jsx("thead", {
                           children: r.jsxs("tr", {
@@ -1561,14 +672,20 @@ function Funding(e) {
                                     scope: "row",
                                     children: u.reference,
                                   }),
-                                  r.jsx("td", { children: u.personRef }),
                                   r.jsx("td", {
+                                    "data-label": "Person",
+                                    children: u.personRef,
+                                  }),
+                                  r.jsx("td", {
+                                    "data-label": "Commissioner",
                                     children: u.commissionerId,
                                   }),
                                   r.jsx("td", {
+                                    "data-label": "Order ends",
                                     children: X(u.eventDate),
                                   }),
                                   r.jsx("td", {
+                                    "data-label": "Renewal request",
                                     children: s?.renewal
                                       ? r.jsxs(r.Fragment, {
                                           children: [
@@ -1584,13 +701,16 @@ function Funding(e) {
                                         }),
                                   }),
                                   r.jsx("td", {
+                                    "data-label": "Status",
                                     children: Jt[statusOf(n, u.id)],
                                   }),
                                   r.jsx("td", {
+                                    "data-label": "",
                                     children: r.jsx("button", {
                                       type: "button",
                                       className: "btn btn-small",
                                       onClick: () => a(u.id),
+                                      "aria-label": "Open " + u.reference,
                                       children: "Open",
                                     }),
                                   }),
@@ -1631,14 +751,10 @@ function Recoveries(e) {
         className: "page-head",
         children: r.jsxs("div", {
           children: [
-            r.jsx("h1", {
-              className: "page-title",
-              children: "Recoveries",
-            }),
             r.jsx("p", {
               className: "section-sub",
               children:
-                "Cash is only recognised when payment evidence is recorded. Cash dated within the original period is shown separately from genuinely recovered underbilling.",
+                "Only payments with evidence count. Receipts from the original period are shown separately.",
             }),
           ],
         }),
@@ -1732,12 +848,12 @@ function Recoveries(e) {
             ? r.jsx("p", {
                 className: "empty",
                 children:
-                  "No settlements yet. Open an underbilling or overdue invoice issue, add the remittance or bank reference, then record the amount received. A partial receipt sets the issue to \u201CPartially recovered\u201D; the balance stays here until paid.",
+                  "No settlements yet. Open an underbilling or overdue issue to record a payment and its reference.",
               })
             : r.jsx("div", {
                 className: "table-scroll",
                 children: r.jsxs("table", {
-                  className: "data-table",
+                  className: "data-table settlements-list",
                   children: [
                     r.jsx("thead", {
                       children: r.jsxs("tr", {
@@ -1784,17 +900,26 @@ function Recoveries(e) {
                                   children: o.categoryLabel,
                                 }),
                               }),
-                              r.jsx("td", { children: o.reference }),
                               r.jsx("td", {
+                                "data-label": "Reference",
+                                children: o.reference,
+                              }),
+                              r.jsx("td", {
+                                "data-label": "Value",
                                 className: "num",
                                 children: displayAmount(o),
                               }),
                               r.jsx("td", {
+                                "data-label": "Settled",
                                 className: "num",
                                 children: F(Fl(u)),
                               }),
-                              r.jsx("td", { children: Jt[u.status] }),
                               r.jsx("td", {
+                                "data-label": "Status",
+                                children: Jt[u.status],
+                              }),
+                              r.jsx("td", {
+                                "data-label": "Settlements",
                                 children: u.settlements.map((s) =>
                                   r.jsxs(
                                     "div",
@@ -3029,166 +2154,23 @@ function ImportPage(e) {
         className: "page-head",
         children: r.jsxs("div", {
           children: [
-            r.jsx("h1", { className: "page-title", children: "Import" }),
             r.jsx("p", {
               className: "section-sub",
               children:
-                "Phase 1 imports CSV exports only. Files are read in this browser and saved to this browser \u2014 nothing is uploaded. Map columns, check the preview, then confirm; an invalid file is never partly imported.",
+                "Choose a CSV, match the columns and review the records before saving. Use fictional data only.",
             }),
           ],
         }),
       }),
       r.jsxs("section", {
-        className: "panel",
-        children: [
-          r.jsx("h2", { children: "Start from a synthetic dataset" }),
-          r.jsx("p", {
-            className: "section-sub",
-            children:
-              "The demo dataset is fictional Willowbridge Homecare: 85 service references, 40 carers, three commissioner configurations and six months of visits (June\u2013November 2026). Sample CSVs match the expected columns and can be edited to test errors.",
-          }),
-          r.jsxs("div", {
-            className: "button-row",
-            children: [
-              r.jsx("button", {
-                type: "button",
-                className: "btn",
-                onClick: () => T(lu(), "tallyward-sample"),
-                children: "Download demo CSVs",
-              }),
-              r.jsx("button", {
-                type: "button",
-                className: "btn",
-                onClick: () => T(uo, "tallyward-acceptance"),
-                children: "Download acceptance fixture CSVs",
-              }),
-              r.jsx("button", {
-                type: "button",
-                className: "btn",
-                onClick: () =>
-                  so("tallyward-acceptance-payments-extra.csv", R()),
-                children: "Download extra \xA36 receipt",
-              }),
-            ],
-          }),
-          r.jsxs("div", {
-            className: "button-row",
-            children: [
-              r.jsx("button", {
-                type: "button",
-                className: "btn btn-primary",
-                onClick: () => x(lu(), "demo"),
-                children: "Load demo files into the workspace",
-              }),
-              r.jsx("button", {
-                type: "button",
-                className: "btn btn-primary",
-                onClick: () =>
-                  x(
-                    { ...uo, payments: [...uo.payments, Kl] },
-                    "acceptance and \xA36 receipt",
-                  ),
-                children: "Load acceptance fixture + \xA36 receipt",
-              }),
-            ],
-          }),
-          r.jsx("p", {
-            className: "fine",
-            children:
-              "Loading the same files again is safe: rows are matched by ID and identical rows are reported as unchanged, so nothing is duplicated and the \xA34 balance stays \xA34. The workspace starts empty on first use; \u201CReset demo\u201D clears it and returns to the built-in demo dataset.",
-          }),
-        ],
-      }),
-      r.jsxs("section", {
-        className: "panel",
-        children: [
-          r.jsx("h2", { children: "What is in the workspace" }),
-          r.jsx("div", {
-            className: "tiles tiles-tables",
-            children: ["orders", "visits", "invoices", "payments"].map((y) =>
-              r.jsxs(
-                "div",
-                {
-                  className: "tile tile-plain",
-                  children: [
-                    r.jsxs("span", {
-                      className: "tile-label",
-                      children: [
-                        Jl[y],
-                        " ",
-                        r.jsxs("code", {
-                          className: "mono",
-                          children: [y, ".csv"],
-                        }),
-                      ],
-                    }),
-                    r.jsx("span", {
-                      className: "tile-value tile-value-small",
-                      children: t.files[y]
-                        ? `${t.sheets[y].length} rows`
-                        : "Not imported",
-                    }),
-                    r.jsx("span", {
-                      className: "tile-note",
-                      children: t.files[y] ? t.fileNames[y] : hd[y],
-                    }),
-                  ],
-                },
-                y,
-              ),
-            ),
-          }),
-          t.log.length > 0 &&
-            r.jsxs("details", {
-              className: "log-details",
-              children: [
-                r.jsxs("summary", {
-                  children: ["Import history (", t.log.length, ")"],
-                }),
-                r.jsx("ul", {
-                  className: "mini-list",
-                  children: t.log.slice(0, 8).map((y, O) =>
-                    r.jsxs(
-                      "li",
-                      {
-                        children: [
-                          r.jsxs("span", {
-                            children: [
-                              r.jsx("b", { children: y.fileName }),
-                              " \u2192 ",
-                              Jl[y.table],
-                              " \xB7 ",
-                              y.note,
-                            ],
-                          }),
-                          r.jsxs("span", {
-                            className: "fine",
-                            children: [
-                              y.at,
-                              " \xB7 fingerprint ",
-                              y.fingerprint,
-                            ],
-                          }),
-                        ],
-                      },
-                      O,
-                    ),
-                  ),
-                }),
-              ],
-            }),
-        ],
-      }),
-      r.jsxs("section", {
-        className: "panel",
+        className: "panel uploader",
         children: [
           r.jsx("h2", { children: "Import a CSV file" }),
           r.jsxs("label", {
             className: "field",
             children: [
               r.jsx("span", {
-                children:
-                  "Choose one or more .csv files (max 4 at a time, 8 MB each)",
+                children: "Choose up to four CSV files (8 MB each).",
               }),
               r.jsx("input", {
                 type: "file",
@@ -3384,7 +2366,7 @@ function ImportPage(e) {
                               children: [
                                 "Confirm mapping and import ",
                                 y.rawRows.length,
-                                " rows",
+                                y.rawRows.length === 1 ? " row" : " rows",
                               ],
                             }),
                             r.jsx("button", {
@@ -3416,7 +2398,7 @@ function ImportPage(e) {
                         type: "button",
                         className: "link-btn",
                         onClick: l,
-                        children: "View overview",
+                        children: "Go to overview",
                       }),
                     ],
                   }),
@@ -3489,10 +2471,151 @@ function ImportPage(e) {
         ],
       }),
       r.jsxs("section", {
+        className: "panel file-status",
+        children: [
+          r.jsx("h2", { children: "Files in this workspace" }),
+          r.jsx("div", {
+            className: "tiles tiles-tables",
+            children: ["orders", "visits", "invoices", "payments"].map((y) =>
+              r.jsxs(
+                "div",
+                {
+                  className: "tile tile-plain",
+                  children: [
+                    r.jsxs("span", {
+                      className: "tile-label",
+                      children: [
+                        Jl[y],
+                        " ",
+                        r.jsxs("code", {
+                          className: "mono",
+                          children: [y, ".csv"],
+                        }),
+                      ],
+                    }),
+                    r.jsx("span", {
+                      className: "tile-value tile-value-small",
+                      children: t.files[y]
+                        ? `${t.sheets[y].length} rows`
+                        : "Not imported",
+                    }),
+                    r.jsx("span", {
+                      className: "tile-note",
+                      children: t.files[y] ? t.fileNames[y] : hd[y],
+                    }),
+                  ],
+                },
+                y,
+              ),
+            ),
+          }),
+          t.log.length > 0 &&
+            r.jsxs("details", {
+              className: "log-details",
+              children: [
+                r.jsxs("summary", {
+                  children: ["Import history (", t.log.length, ")"],
+                }),
+                r.jsx("ul", {
+                  className: "mini-list",
+                  children: t.log.slice(0, 8).map((y, O) =>
+                    r.jsxs(
+                      "li",
+                      {
+                        children: [
+                          r.jsxs("span", {
+                            children: [
+                              r.jsx("b", { children: y.fileName }),
+                              " \u2192 ",
+                              Jl[y.table],
+                              " \xB7 ",
+                              y.note,
+                            ],
+                          }),
+                          r.jsxs("span", {
+                            className: "fine",
+                            children: [
+                              y.at,
+                              " \xB7 fingerprint ",
+                              y.fingerprint,
+                            ],
+                          }),
+                        ],
+                      },
+                      O,
+                    ),
+                  ),
+                }),
+              ],
+            }),
+        ],
+      }),
+      r.jsxs("section", {
+        className: "panel samples",
+        children: [
+          r.jsx("h2", { children: "Sample files" }),
+          r.jsx("p", {
+            className: "section-sub",
+            children:
+              "Willowbridge includes six months of fictional records. Use the smaller sample to check your calculations.",
+          }),
+          r.jsxs("div", {
+            className: "button-row",
+            children: [
+              r.jsx("button", {
+                type: "button",
+                className: "btn",
+                onClick: () => T(lu(), "tallyward-sample"),
+                children: "Download demo CSVs",
+              }),
+              r.jsx("button", {
+                type: "button",
+                className: "btn",
+                onClick: () => T(uo, "tallyward-acceptance"),
+                children: "Download small sample CSVs",
+              }),
+              r.jsx("button", {
+                type: "button",
+                className: "btn",
+                onClick: () =>
+                  so("tallyward-acceptance-payments-extra.csv", R()),
+                children: "Download extra \xA36 receipt",
+              }),
+            ],
+          }),
+          r.jsxs("div", {
+            className: "button-row",
+            children: [
+              r.jsx("button", {
+                type: "button",
+                className: "btn btn-primary",
+                onClick: () => x(lu(), "demo"),
+                children: "Load Willowbridge files",
+              }),
+              r.jsx("button", {
+                type: "button",
+                className: "btn btn-primary",
+                onClick: () =>
+                  x(
+                    { ...uo, payments: [...uo.payments, Kl] },
+                    "Small sample with \xA36 receipt",
+                  ),
+                children: "Load sample with \xA36 receipt",
+              }),
+            ],
+          }),
+          r.jsx("p", {
+            className: "fine",
+            children:
+              "Reimporting a file skips identical rows and updates changed records by ID.",
+          }),
+        ],
+      }),
+      r.jsxs("section", {
         className: "panel",
         children: [
           r.jsx("h2", {
-            children: "Checks the engine could and could not run",
+            children: "Checks by file",
           }),
           r.jsx("p", {
             className: "section-sub",
