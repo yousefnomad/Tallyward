@@ -1,0 +1,17 @@
+# Project notes
+
+freecode reads this file before every change. Add anything it should always remember about this project.
+
+## Tallyward (Phase 1) — local-first homecare financial review
+
+- **Product:** Tallyward, a local-first financial review tool for fictional English homecare agencies. Synthetic data only. No backend, no database, no network calls, no secrets, no accounts. `wrangler.jsonc` serves static assets from `./dist` only.
+- **Stack:** React 19 + TypeScript + Vite 8, plain CSS in `src/styles.css`. Runtime dependencies are only `react` and `react-dom`; everything else (SVG flow diagram, CSV parser, validators, store) is local code. Don't add chart/table/CSV/date libraries without being asked.
+- **Layout:** `src/domain/*` is pure logic (money in integer pence, Europe/London dates, demo rules, fixtures, engine, CSV); `src/lib/store.ts` is localStorage persistence (`tallyward.v1`), idempotent import and issue workflow state; `src/App.tsx` is the entire UI. Tests live beside the code as `*.test.ts` and run in Node (`vitest run`, 81 tests).
+- **Five destinations only:** Overview, Import, Discrepancies, Funding, Recoveries. Evidence export (printable report) lives inside the investigation drawer. Don't add nav entries for unfinished features.
+- **Design tokens (exact):** Petrol `#102D30`, Deep teal `#173D3F`, Porcelain `#F5F5F0`, Paper `#FCFCF9`, Eucalyptus `#347D70`, Dark eucalyptus `#246359`, Sea glass `#BCE5D5`, Mist `#E5ECE8`, Amber `#D99A48`, Coral `#CA655B`, Graphite `#202D2C`, Muted `#657774`. Fonts: Instrument Serif (headings, hero/tile/report figures), Manrope (controls, body, tables), IBM Plex Mono (references, calculations). Amber/coral are never used as small text on light surfaces; use the derived inks `--amber-ink` / `--coral-ink` so contrast stays WCAG AA.
+- **Worked acceptance fixture** (`ACCEPTANCE_FIXTURE` + `ACCEPTANCE_EXTRA_PAYMENT` in `src/domain/fixtures.ts`): £102 supported, £85 billed, £75 received (then £81 with the £6 receipt against INV-ACC-04, leaving £4), £20 underbilling, £10 unpaid, £3 overbilling exposure; £102 − £20 + £3 = £85. Never break these numbers; `engine.test.ts` locks them.
+- **Rules are fictional demo rules** (`src/domain/rules.ts`) and must stay labelled as such. Tallyward never sends correspondence, never connects to live care systems, never deploys, and never asserts a legal obligation.
+- **Sample CSVs** are generated from fixtures at download time (`datasetCsvs` + `sheetRowsToCsv`), not stored under `public/`.
+- **CSS constraint:** the preview bundler rejects `data:` URIs in CSS (e.g. `url("data:image/svg+xml,…")`). Draw glyphs with CSS gradients/borders or inline SVG instead.
+- **Checks before finishing:** `npm install --no-audit --no-fund && npx tsc --noEmit && npx vitest run && npm run build` in a Linux compute job (the shell is manifest-only). The Playwright spec in `tests/e2e/` (6 tests, see `playwright.config.ts`) is not run in this workspace (no browsers installed); `npx playwright test --list` and a strict `tsc` pass on those files are the most that can be checked here — say so rather than implying it ran. `tsc --noEmit` only covers `src/`, so type-check the e2e files explicitly with `npx tsc --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --moduleResolution Bundler --lib ES2022,DOM,DOM.Iterable playwright.config.ts tests/e2e/tallyward.spec.ts`.
+- **README.md** documents startup (Windows/Linux), the acceptance fixture, rules, import rules, limitations and what was actually verified. Keep it in step with behaviour changes.
