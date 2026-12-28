@@ -467,3 +467,37 @@ describe('deterministic demo dataset', () => {
     }
   })
 })
+
+describe('invoice scope and payment dates', () => {
+  it('keeps the November cash stage on the same basis as its invoice lines', () => {
+    const { totals } = run(buildDemoDataset())
+    expect(totals).toMatchObject({
+      billedPence: 2956527, receivedPence: 2903227, outstandingPence: 53300,
+      excludedReceiptsPence: 8260, pendingAllocation: [],
+    })
+    expect(totals.billedPence - totals.receivedPence).toBe(totals.outstandingPence)
+  })
+
+  it('holds a partial payment on a mixed invoice for allocation', () => {
+    const data = buildDemoDataset()
+    const id = 'INV-202611-032'
+    data.payments = data.payments.filter(p => p.invoice_id !== id)
+    data.payments.push({invoice_id:id,payment_id:'part',amount_pence:10000,paid_date:'2026-12-01'})
+    const result = run(data)
+    expect(result.totals.pendingAllocation).toEqual([id])
+    expect(result.totals.receivedPence).toBe(2903227 - 24780)
+    expect(issue(result, 'unpaid:' + id).amountPence).toBeNull()
+    expect(result.totals.outstandingPence).toBe(53300)
+  })
+
+  it('ignores future payments and recognises them on their receipt date', () => {
+    const data = {...ACCEPTANCE_FIXTURE, payments:[...ACCEPTANCE_FIXTURE.payments, ACCEPTANCE_EXTRA_PAYMENT]}
+    expect(run(data,{asOf:'2026-12-07'}).totals.receivedPence).toBe(7500)
+    expect(run(data,{asOf:'2026-12-08'}).totals.receivedPence).toBe(8100)
+  })
+
+  it('does not turn a malformed thousands separator into a larger payment', () => {
+    expect(parsePence('1,50')).toBeNull()
+    expect(parsePence('1,500.05')).toBe(150005)
+  })
+})

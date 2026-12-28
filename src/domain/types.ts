@@ -247,6 +247,8 @@ export interface Totals {
   supportedPence: number
   billedPence: number
   receivedPence: number
+  excludedReceiptsPence: number
+  pendingAllocation: string[]
   underbillingPence: number
   overbillingPence: number
   outstandingPence: number

@@ -250,6 +250,8 @@ describe('settlements and recovery classification', () => {
       [underbilling, { ...base, amountPence: 600.5 }, /greater than zero/],
       [underbilling, { ...base, receivedDate: '08/12/2026' }, /YYYY-MM-DD/],
       [underbilling, { ...base, amountPence: 1801 }, /more than the 18\.00 still open/],
+      [underbilling, { ...base, receivedDate: '2026-02-30' }, /real date/],
+      [underbilling, { ...base, receivedDate: '2026-12-29' }, /future/],
       [unknown, base, /no confirmed value/],
     ]
     for (const [issue, input, pattern] of cases) {

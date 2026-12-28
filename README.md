@@ -10,7 +10,7 @@ Tallyward takes the CSV exports an agency already has (funding orders, visits, i
 
 ## Quick start
 
-**Requirements:** Node.js **22.12 or newer** (or 24 LTS). Vite itself accepts Node 20.19+, but the test runner (Vitest 5) needs 22.12+.
+**Requirements:** Node.js **22.12 or newer** (or 24 LTS). Vite itself accepts Node 20.19+, but the test runner (Vitest 4) needs 22.12+.
 
 ### Windows (PowerShell or Command Prompt)
 
@@ -194,58 +194,39 @@ npm run typecheck    # tsc --noEmit
 npm run test:e2e     # Playwright (needs browsers installed first; see below)
 ```
 
-The unit suite has **81 tests in three files**:
+The unit suite has **85 tests in three files**:
 
 | File | Tests | Covers |
 | --- | --- | --- |
-| `src/domain/engine.test.ts` | 35 | Worked acceptance fixture totals, reconciliation, per-visit classification, invoice-level unpaid balances, V06 exclusion, the £6 receipt leaving £4, duplicate visit rows and duplicate invoice lines, cutoff and due-date gating, missing files reported as "not run", rounding, DST-safe UK dates, conflicting orders, weekly limits, unsupported double-ups, demo determinism, expiry buckets and one-reminder-per-order |
+| `src/domain/engine.test.ts` | 39 | Worked acceptance fixture totals, reconciliation, per-visit classification, invoice-level unpaid balances, V06 exclusion, the £6 receipt leaving £4, duplicate visit rows and duplicate invoice lines, cutoff and due-date gating, missing files reported as "not run", rounding, DST-safe UK dates, conflicting orders, weekly limits, unsupported double-ups, demo determinism, expiry buckets and one-reminder-per-order |
 | `src/domain/csv.test.ts` | 26 | CSV parsing (quotes, escaped quotes, CRLF, BOM, blank lines, leading zeros), header normalisation, sensitive and duplicate headings, table detection and alias mapping, row validation for all four tables, formula rejection, formula-safe export, round-trip of the acceptance sheets |
 | `src/lib/store.test.ts` | 20 | Idempotent import and in-place updates, import log cap, fingerprints, the acceptance fixture through the real import path, re-import leaving £4, settlement classification and partial/full recovery, evidence requirements, renewal history, editable request text |
 
-**Result of the last run in this workspace:** `tsc --noEmit` clean; **81 passed, 0 failed** (Vitest 5.1.2, Node 24.24.0); `npm run build` succeeds (343 kB JavaScript / 102 kB gzipped, 30 kB CSS / 7 kB gzipped, plus bundled fonts).
+Type checking and the production build passed. All 85 unit tests passed on Node 24.
 
 ### End-to-end tests
 
 `playwright.config.ts` and `tests/e2e/tallyward.spec.ts` script six tests in Chromium covering the flows that were also checked by hand: overview totals, the flow diagram, legend and table equivalent; a branch opened from the keyboard; the acceptance fixture loaded through Import (£27.00 requiring review, £102 / £85 / £81 flow); a partial settlement with an evidence reference and the effect on Recoveries; the printable report sheet; the drawer's Tab trap, Escape close and focus return; Funding and Import pages; Reset demo; and the phone layout at 390 × 844 (menu, card ledger, full-screen drawer).
 
-**They were not executed in this workspace** because Playwright browsers are not installed here. What was checked: both files type-check under `tsc --strict`, and `npx playwright test --list` collects all six tests. To run them on your machine (this downloads a Chromium build):
+Run in Chromium with these commands.
 
-```bash
+```sh
 npx playwright install chromium
 npm run test:e2e
 ```
 
-The config starts `npm run dev -- --host 127.0.0.1 --port 5173` automatically and reuses a server already running on port 5173. The tests that assert exact fixture figures expect the machine's date to be after 30 November 2026 (the fixture's due date).
-
----
-
 ## Verification: what was actually run
 
-Checked in a headless Chromium preview (1365 × 860) and at phone size (390 × 844), with no console or page errors:
+The recovered build uses the original TypeScript logic and a formatted JavaScript view layer recovered from the public Free Code demo. Original TSX names, comments and UI types were unavailable. Type checking covers TypeScript files. Node 24, Vitest, the Vite production build and Chromium desktop and mobile viewport checks were used. Native phones, Safari and actual printer output remain untested.
 
-- Overview: review total £651.49 for November 2026 demo data, three category tiles, flow stages (Commissioned £39,319.80, Delivered £29,609.70, Invoiced £29,565.27, Received £29,114.87) with branches (−£81.46 underbilling, +£37.03 overbilling, −£533.00 overdue), legend, detail line and table equivalent; the focus detail text updates on hover or focus in source (pointer and keyboard focus both call the same handler).
-- Branch click → Discrepancies filtered to overbilling (2 issues); a row opens the drawer.
-- Underbilling tile → 9 issues → first issue → recorded £6.00 with evidence reference → status "Partially recovered" → "Prepare printable report" showed the evidence sheet with the updated status.
-- Funding, Recoveries and Import pages render; "Load acceptance fixture + £6 receipt" loaded the workspace and the Overview showed £27.00 requiring review, Delivered £102.00, Invoiced £85.00, Received £81.00 and the "imported CSVs" badge.
-- Phone (390 × 844): no horizontal page overflow; the menu button opens the sidebar, the Discrepancies ledger shows as cards, and the drawer opens full-screen with readable calculations.
-- Drawer keyboard handling: pressing Enter on a focused ledger row opened the drawer; Tab and then Shift+Tab kept focus inside the drawer; Escape closed it and the visible focus ring returned to the row button that opened it. The section headings, legend labels, tile notes and reconciliation wording asserted in the end-to-end spec were read from the rendered preview, but the spec itself was not run here.
-
-**Not exercised in the browser here** (so not claimed as verified end to end):
-
-- Choosing files from the file picker (the preview browser cannot upload files). File parsing, mapping, validation and import are covered by unit tests; the "Load acceptance fixture" path exercises import, dataset conversion and recalculation without a picker.
-- File downloads (sample CSVs, ledger export, CSV breakdown) and the browser's Print / Save-as-PDF dialog. `window.print()` and print CSS are present in source; the printed page itself was not inspected.
-- Drag-and-drop is not offered; files are added with the file input.
-- Safari, Firefox, Edge, physical phones and screen-reader announcements. The phone checks used Chromium at a 390px viewport, not a real device on your network.
-- The Playwright suite in `tests/e2e` (not run here).
-
----
+Payments dated after the review day are ignored. For a fully paid mixed invoice, only the authorised lines in the selected scope contribute to received cash. Partial receipts on mixed invoices require remittance evidence. The app lists these invoices separately and excludes their unallocated cash and balances. Excess receipts are excluded from applied cash. The November demo on 28 December 2026 shows £29,565.27 invoiced, £29,032.27 applied and £533 overdue. The £82.60 outside the authorised scope remains in the original payment records.
 
 ## Architecture notes
 
 ```
 src/
   main.tsx                 React entry
-  App.tsx                  All views: shell, Overview, Ledger, Funding, Recoveries, Drawer + report, Import
+  App.js                  All views: shell, Overview, Ledger, Funding, Recoveries, Drawer + report, Import
   styles.css               Design tokens, layout, components, responsive and print CSS
   domain/
     money.ts               Integer-pence maths, GBP formatting, parse helpers

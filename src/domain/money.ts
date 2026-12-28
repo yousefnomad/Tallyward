@@ -39,7 +39,9 @@ export function parsePence(input: unknown): number | null {
   let s = input.trim()
   if (!s) return null
   if (s.startsWith('=') || s.startsWith('+') || s.startsWith('@')) return null
-  s = s.replace(/^£/, '').replace(/,/g, '')
+  s = s.replace(/^£/, '')
+  if (s.includes(',') && !/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(s)) return null
+  s = s.replace(/,/g, '')
   if (!/^\d+(\.\d{1,2})?$/.test(s)) return null
   const [whole, frac = ''] = s.split('.')
   const pence = Number(whole) * 100 + Number((frac + '00').slice(0, 2))
