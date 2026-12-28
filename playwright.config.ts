@@ -4,8 +4,8 @@ import { defineConfig, devices } from '@playwright/test'
 // They drive the Vite dev server in Chromium only (desktop at 1365 × 860; the phone checks
 // at 390 × 844 override the viewport inside the spec).
 //
-// These tests were NOT run in the Freecode workspace where the app was built, because
-// Playwright browsers are not installed there. To run them on your own machine:
+// These tests run on Chromium. Set CHROMIUM_PATH to use a system binary or
+// install the Playwright browser locally.
 //
 //   npx playwright install chromium
 //   npm run test:e2e
@@ -26,6 +26,7 @@ export default defineConfig({
   expect: { timeout: 7_000 },
   use: {
     baseURL,
+    launchOptions: { executablePath: process.env.CHROMIUM_PATH },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

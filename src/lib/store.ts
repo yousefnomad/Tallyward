@@ -16,7 +16,7 @@ import type {
   Payment,
   VisitStatus,
 } from '../domain/types'
-import { formatUKDate, monthEnd } from '../domain/dates'
+import { isValidISODate, formatUKDate, monthEnd } from '../domain/dates'
 
 export const STORAGE_KEY = 'tallyward.v1'
 
@@ -272,11 +272,14 @@ export function addSettlement(
   if (issue.amountPence === null || issue.direction === 'unknown') {
     return { states, error: 'This issue has no confirmed value yet, so cash cannot be recognised against it. Resolve the value first.' }
   }
-  if (!Number.isInteger(input.amountPence) || input.amountPence <= 0) {
+  if (!Number.isSafeInteger(input.amountPence) || input.amountPence <= 0) {
     return { states, error: 'Enter a settlement amount greater than zero.' }
   }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.receivedDate)) {
-    return { states, error: 'Enter the date the cash was received (YYYY-MM-DD).' }
+  if (!isValidISODate(input.receivedDate)) {
+    return { states, error: 'Enter a real date (YYYY-MM-DD).' }
+  }
+  if (input.receivedDate > now.slice(0, 10)) {
+    return { states, error: 'Cash cannot be recorded with a future receipt date.' }
   }
   if (!input.evidenceRef.trim()) {
     return { states, error: 'Payment evidence is required before cash can be recognised. Add a remittance or bank reference.' }

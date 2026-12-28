@@ -202,6 +202,7 @@ export function runEngine(input: EngineInput): EngineResult {
   }
   const paymentsByInvoice = new Map<string, Payment[]>()
   for (const pay of dataset.payments) {
+    if (pay.paid_date > asOf) continue
     if (!paymentsByInvoice.has(pay.invoice_id)) paymentsByInvoice.set(pay.invoice_id, [])
     paymentsByInvoice.get(pay.invoice_id)!.push(pay)
   }
@@ -964,6 +965,8 @@ export function runEngine(input: EngineInput): EngineResult {
 
   // ---------- invoice-level payment checks (check 6) ----------
   let receivedTotal = 0
+  let excludedReceiptsPence = 0
+  const pendingAllocation: string[] = []
   let outstandingTotal = 0
   let outstandingCount = 0
   const scopeVisitIds = new Set(visitRows.map(r => r.visit.visit_id))
@@ -982,21 +985,31 @@ export function runEngine(input: EngineInput): EngineResult {
     const dueDate = allLines.map(l => l.due_date).sort().slice(-1)[0]
     const first = allLines[0]
 
-    const authorisedInvoice = allLines.some(l => rowByVisitId.get(l.visit_id)?.authorised === true)
+    if (!files.payments || !files.invoices) continue
+    // Mirror the billing scope. Payments are invoice-level, never per visit.
+    const scopedBill = allLines.reduce((sum, line) => {
+      const row = rowByVisitId.get(line.visit_id)
+      return row?.authorised && row.supportedPence !== null ? sum + line.billed_pence : sum
+    }, 0)
     const received = pays.reduce((a, p) => a + p.amount_pence, 0)
-
-    if (files.payments && authorisedInvoice) receivedTotal += received
-
-    if (!files.payments) continue
+    const mixed = scopedBill > 0 && scopedBill < invoiceTotal
+    const ambiguous = mixed && received > 0 && received < invoiceTotal
+    if (ambiguous) pendingAllocation.push(invoiceId)
+    // A fully paid invoice covers every line. For a mixed partial payment
+    // no allocation is evidenced, so hold the receipt and balance for review.
+    const applied = ambiguous ? 0 : Math.min(received, scopedBill)
+    receivedTotal += applied
+    excludedReceiptsPence += received - applied
 
     if (asOf > dueDate && received < invoiceTotal) {
       const outstanding = invoiceTotal - received
-      if (authorisedInvoice) {
-        outstandingTotal += outstanding
+      const scopedOutstanding = ambiguous ? null : scopedBill - applied
+      if (scopedOutstanding) {
+        outstandingTotal += scopedOutstanding
         outstandingCount += 1
+        unpaidIssues.push(`unpaid:${invoiceId}`)
       }
       const issueId = `unpaid:${invoiceId}`
-      unpaidIssues.push(issueId)
       const visitIds = allLines.map(l => l.visit_id)
       const linkedRows = visitRows.filter(r => visitIds.includes(r.visit.visit_id))
       const overbilledOnInvoice = linkedRows.some(r => r.outcome === 'overbilling' || r.outcome === 'duplicate')
@@ -1009,12 +1022,12 @@ export function runEngine(input: EngineInput): EngineResult {
         personRef: first.person_ref,
         commissionerId: first.commissioner_id,
         invoiceId,
-        amountPence: outstanding,
-        amountLabel: 'Outstanding balance',
+        amountPence: scopedOutstanding || null,
+        amountLabel: scopedOutstanding ? 'Outstanding in scope' : 'Allocation requires review',
         direction: 'outstanding',
         ageDays: Math.max(0, daysBetween(asOf, dueDate)),
         owner: OWNER,
-        title: `Invoice ${invoiceId} has ${money(outstanding)} outstanding after its due date`,
+        title: ambiguous ? `Check payment allocation for ${invoiceId}` : `Invoice ${invoiceId} has ${money(outstanding)} outstanding after its due date`,
         summary: `Invoice ${invoiceId} totals ${money(invoiceTotal)} and fell due on ${formatUKDate(dueDate)}. Payments recorded against it total ${money(received)}, leaving ${money(outstanding)} outstanding ${daysBetween(asOf, dueDate)} day${daysBetween(asOf, dueDate) === 1 ? '' : 's'} after the due date. Payments are held at invoice level and are not allocated to individual visits.`,
         calculation: [
           { label: 'Invoice total', expression: allLines.map(l => money(l.billed_pence)).join(' + '), result: money(invoiceTotal) },
@@ -1045,10 +1058,10 @@ export function runEngine(input: EngineInput): EngineResult {
             : [{ label: 'Payments', fields: [['matching invoice_id', 'none recorded']] as [string, string][] }]),
         ],
         rule: rule('DEMO-DUE-2026'),
-        uncertainty: overbilledOnInvoice
+        uncertainty: ambiguous ? 'The payment cannot be assigned to the selected lines without a remittance breakdown.' : overbilledOnInvoice
           ? 'Part or all of this invoice is also flagged as overbilled; the two amounts are reported separately and are not added together as the same money.'
           : 'A remittance may be in transit or posted to a different invoice reference. Payments recorded after the export are not included.',
-        recommendedAction: `Send a payment query for invoice ${invoiceId} quoting ${money(outstanding)} outstanding, and attach the remittance history.`,
+        recommendedAction: ambiguous ? 'Request the remittance breakdown before chasing a balance.' : `Send a payment query for invoice ${invoiceId} quoting ${money(outstanding)} outstanding, and attach the remittance history.`,
         periodId: monthOf(rowByVisitId.get(first.visit_id)?.visitDate || asOf),
         eventDate: dueDate,
         meta: { billedPence: invoiceTotal, receivedPence: received, visitIds, invoiceIds: [invoiceId] },
@@ -1078,12 +1091,14 @@ export function runEngine(input: EngineInput): EngineResult {
     supportedPence,
     billedPence,
     receivedPence: receivedTotal,
+    excludedReceiptsPence,
+    pendingAllocation,
     underbillingPence,
     overbillingPence,
     outstandingPence: outstandingTotal,
     outstandingCount,
     reviewTotalPence,
-    unknownValueCount: issues.filter(i => i.amountPence === null).length + expiryIssues.length,
+    unknownValueCount: issues.filter(i => i.amountPence === null).length,
   }
 
   const reconciliation: Reconciliation = {
